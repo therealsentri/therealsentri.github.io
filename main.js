@@ -150,7 +150,32 @@
           }
         }
         ctx.putImageData(d, 0, 0);
-        img.src = c.toDataURL("image/png");
+
+        // Crop away the empty transparent margins so the mark fills the card.
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (p[(y * w + x) * 4 + 3] > 12) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        const pad = 8;
+        if (maxX > minX && maxY > minY) {
+          const cw = maxX - minX + pad * 2;
+          const ch = maxY - minY + pad * 2;
+          const cropped = document.createElement("canvas");
+          cropped.width = cw;
+          cropped.height = ch;
+          const cc = cropped.getContext("2d");
+          cc.drawImage(c, Math.max(0, minX - pad), Math.max(0, minY - pad), cw, ch, 0, 0, cw, ch);
+          img.src = cropped.toDataURL("image/png");
+        } else {
+          img.src = c.toDataURL("image/png");
+        }
         img.classList.add("stripped");
       } catch (e) { /* leave as-is */ }
     };
