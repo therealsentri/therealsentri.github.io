@@ -1,6 +1,5 @@
 /* ---------------- SCROLL UI ---------------- */
 (function () {
-  const bar = document.querySelector(".progress");
   const video = document.getElementById("heroVideo");
 
   // Hold the page at the hero until the opening film has played through.
@@ -32,7 +31,8 @@
       g.indices.forEach(function (n) {
         const shot = shots[n - 1];
         if (shot) {
-          shot.querySelector("figcaption").textContent = String(n).padStart(2, "0");
+          const cap = shot.querySelector("figcaption");
+          if (cap) cap.remove();
           row.appendChild(shot);
         }
       });
@@ -54,7 +54,6 @@
 
   function onScroll() {
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
     if (video && video.duration && !document.documentElement.classList.contains("hero-locked")) {
       const p = Math.min(1, window.scrollY / (hero.offsetHeight * 1.6));
       video.currentTime = p * Math.max(0, video.duration - 0.05);
@@ -80,8 +79,14 @@
     const subject = "New brand brief — " + v("briefService");
     const body = "Name: " + v("briefName") + "\nPhone: " + v("briefPhone") +
       "\nService: " + v("briefService") + "\n\nBrand brief:\n" + v("briefNote");
-    window.location.href = "mailto:eniowovictor@gmail.com?subject=" +
-      encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+
+    document.getElementById("sendEmail").href =
+      "mailto:eniowovictor@gmail.com?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body);
+    document.getElementById("sendWhatsapp").href =
+      "https://wa.me/2349024804472?text=" + encodeURIComponent(subject + "\n\n" + body);
+    document.getElementById("sendInstagram").href = "https://instagram.com/_hedesignz";
+    document.getElementById("sendChoices").hidden = false;
   });
 
   // Draggable logo rail.
@@ -112,6 +117,21 @@
     };
     slide();
   }
+
+  // Strip light logo backgrounds so every mark reads on black.
+  document.querySelectorAll(".logo-card img").forEach(function (img) {
+    const fix = function () {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2; c.height = 2;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, 2, 2);
+        const p = ctx.getImageData(0, 0, 1, 1).data;
+        if ((p[0] + p[1] + p[2]) / 3 > 200) img.classList.add("light-bg");
+      } catch (e) { /* leave as-is */ }
+    };
+    img.complete ? fix() : img.addEventListener("load", fix);
+  });
 
   // Magnifying-glass lens over the work.
   const lens = document.getElementById("lens");
