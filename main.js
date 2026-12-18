@@ -1,0 +1,262 @@
+/* ---------------- SCROLL UI ---------------- */
+(function () {
+  const bar = document.querySelector(".progress");
+  const video = document.getElementById("heroVideo");
+
+  // Hold the page at the hero until the opening film has played through.
+  if (video) {
+    const unlock = function () { document.documentElement.classList.remove("hero-locked"); };
+    document.documentElement.classList.add("hero-locked");
+    video.playbackRate = 2.4;
+    video.play().catch(function () { unlock(); });
+    video.addEventListener("ended", unlock);
+    video.addEventListener("error", unlock);
+    setTimeout(unlock, 20000);
+  }
+  // Group the real work into disciplines.
+  const grid = document.querySelector(".gallery-grid");
+  if (grid) {
+    const shots = Array.from(grid.querySelectorAll(".shot"));
+    const groups = [
+      { name: "Brand Identity", indices: [2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] },
+      { name: "Social Media Design — Riggs", indices: [5, 6, 7, 8, 9] },
+      { name: "Product Design — Rare Beauty", indices: [1] }
+    ];
+    grid.innerHTML = "";
+    groups.forEach(function (g) {
+      const block = document.createElement("div");
+      block.className = "gallery-group";
+      const title = document.createElement("h3");
+      title.className = "gallery-title";
+      title.textContent = g.name;
+      const row = document.createElement("div");
+      row.className = "gallery-row";
+      g.indices.forEach(function (n) {
+        const shot = shots[n - 1];
+        if (shot) {
+          shot.querySelector("figcaption").textContent = String(n).padStart(2, "0");
+          row.appendChild(shot);
+        }
+      });
+      block.appendChild(title);
+      block.appendChild(row);
+      grid.appendChild(block);
+    });
+  }
+
+  const projects = document.querySelectorAll(".project, .shot");
+  const hero = document.querySelector(".hero");
+
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.2 }) : null;
+  projects.forEach(function (p) { io ? io.observe(p) : p.classList.add("in"); });
+
+  function onScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+    if (video && video.duration && !document.documentElement.classList.contains("hero-locked")) {
+      const p = Math.min(1, window.scrollY / (hero.offsetHeight * 1.6));
+      video.currentTime = p * Math.max(0, video.duration - 0.05);
+      video.style.transform = "scale(" + (1.08 + p * 0.14) + ")";
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  if (video) {
+    video.addEventListener("loadedmetadata", function () {
+      video.playbackRate = 2.4;
+      onScroll();
+    });
+    video.load();
+  }
+  onScroll();
+
+  // Contact brief opens the visitor's mail app with everything filled in.
+  const form = document.getElementById("briefForm");
+  if (form) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const v = function (id) { return document.getElementById(id).value.trim(); };
+    const subject = "New brand brief — " + v("briefService");
+    const body = "Name: " + v("briefName") + "\nPhone: " + v("briefPhone") +
+      "\nService: " + v("briefService") + "\n\nBrand brief:\n" + v("briefNote");
+    window.location.href = "mailto:eniowovictor@gmail.com?subject=" +
+      encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  });
+
+  // Draggable logo rail.
+  const rail = document.getElementById("logoRail");
+  if (rail) {
+    let down = false, startX = 0, startScroll = 0;
+    rail.addEventListener("pointerdown", function (e) {
+      down = true; startX = e.clientX; startScroll = rail.scrollLeft;
+      rail.classList.add("dragging"); rail.setPointerCapture(e.pointerId);
+    });
+    rail.addEventListener("pointermove", function (e) {
+      if (down) rail.scrollLeft = startScroll - (e.clientX - startX) * 1.4;
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+      rail.addEventListener(ev, function () { down = false; rail.classList.remove("dragging"); });
+    });
+    rail.addEventListener("wheel", function (e) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); }
+    }, { passive: false });
+
+    // Continuous sliding logo animation, paused while the visitor interacts.
+    const slide = function () {
+      if (!down && !rail.matches(":hover")) {
+        rail.scrollLeft += 0.6;
+        if (rail.scrollLeft >= rail.scrollWidth / 2) rail.scrollLeft -= rail.scrollWidth / 2;
+      }
+      requestAnimationFrame(slide);
+    };
+    slide();
+  }
+
+  // Magnifying-glass lens over the work.
+  const lens = document.getElementById("lens");
+  if (lens) {
+    let active = null, lx = 0, ly = 0;
+    const place = function () {
+      if (!active) return;
+      lens.style.left = (lx - 85) + "px";
+      lens.style.top = (ly - 85) + "px";
+      const r = active.getBoundingClientRect();
+      const z = 1.8;
+      lens.style.backgroundSize = (r.width * z) + "px " + (r.height * z) + "px";
+      lens.style.backgroundPosition = (-((lx - r.left) * z - 85)) + "px " + (-((ly - r.top) * z - 85)) + "px";
+    };
+    document.addEventListener("pointermove", function (e) {
+      lx = e.clientX; ly = e.clientY;
+      const el = document.elementFromPoint(lx, ly);
+      const img = el && el.closest(".shot") ? el.closest(".shot").querySelector("img") : null;
+      if (img) {
+        if (active !== img) {
+          active = img;
+          lens.style.backgroundImage = 'url("' + img.src + '")';
+          lens.classList.add("on");
+        }
+        place();
+      } else {
+        active = null;
+        lens.classList.remove("on");
+      }
+    });
+    window.addEventListener("scroll", place, { passive: true });
+  }
+})();
+
+/* ---------------- 3D GARDEN + MAN ---------------- */
+(function () {
+  const canvas = document.getElementById("gardenCanvas");
+  const section = document.querySelector(".hero");
+  if (!canvas || !section || typeof THREE === "undefined") return;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.set(0, 2.6, 5.2);
+  camera.lookAt(0, 0.9, 0);
+
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); }
+  catch (e) { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+  const sun = new THREE.DirectionalLight(0xfff3e2, 1.15);
+  sun.position.set(3, 6, 4);
+  scene.add(sun);
+
+  // Garden ground.
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(3.4, 64),
+    new THREE.MeshLambertMaterial({ color: 0x4e8f56 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // Real blades of grass.
+  const bladeGeo = new THREE.ConeGeometry(0.018, 0.22, 3);
+  bladeGeo.translate(0, 0.11, 0);
+  const grass = new THREE.InstancedMesh(bladeGeo, new THREE.MeshLambertMaterial({ color: 0x3f8a4c }), 4200);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  let seed = 31;
+  const rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let i = 0; i < 4200; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd()) * 3.25;
+    dummy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    dummy.rotation.set(0, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35);
+    const s = 0.6 + rnd() * 1.2;
+    dummy.scale.set(s, s * (0.7 + rnd() * 0.8), s);
+    dummy.updateMatrix();
+    grass.setMatrixAt(i, dummy.matrix);
+    color.setHSL(0.28 + rnd() * 0.06, 0.45 + rnd() * 0.2, 0.22 + rnd() * 0.18);
+    grass.setColorAt(i, color);
+  }
+  scene.add(grass);
+
+  // Flowers — small, varied and short.
+  const flowerMats = [0xff6f91, 0xffd166, 0xf4f1e8, 0xb48cff, 0xff8f5c].map(function (c) {
+    return new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+  });
+  flowerMats.forEach(function (m, idx) {
+    const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 0), m, 90);
+    for (let i = 0; i < 90; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 0.7 + Math.sqrt(rnd()) * 2.4;
+      dummy.position.set(Math.cos(a) * r, 0.12 + rnd() * 0.05, Math.sin(a) * r);
+      dummy.rotation.set(0, rnd() * 6.28, 0);
+      dummy.scale.setScalar(0.6 + rnd() * 0.9);
+      dummy.updateMatrix();
+      blooms.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(blooms);
+  });
+
+  // Realistic human — emerges from the garden on scroll.
+  const man = new THREE.Group();
+  scene.add(man);
+  if (THREE.GLTFLoader) {
+    new THREE.GLTFLoader().load("assets/human.glb", function (gltf) {
+      const model = gltf.scene;
+      const box = new THREE.Box3();
+      model.traverse(function (o) { if (o.isMesh) box.union(new THREE.Box3().setFromObject(o)); });
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = 1.75 / Math.max(size.y, size.z, size.x, 0.001);
+      model.scale.setScalar(scale);
+      const b2 = new THREE.Box3();
+      model.traverse(function (o) { if (o.isMesh) b2.union(new THREE.Box3().setFromObject(o)); });
+      model.position.y = -b2.min.y;
+      model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      man.add(model);
+    });
+  }
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  let scrollP = 0;
+  function update() {
+    const rect = section.getBoundingClientRect();
+    const total = section.offsetHeight - window.innerHeight;
+    scrollP = Math.max(0, Math.min(1, -rect.top / Math.max(1, total)));
+    man.position.y = -1.5 + scrollP * 1.5;
+    man.rotation.y = scrollP * 0.55 - 0.25;
+    camera.position.y = 2.6 - scrollP * 0.35;
+    camera.lookAt(0, 0.9 + scrollP * 0.15, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(update);
+  }
+  update();
+})();
