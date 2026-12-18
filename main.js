@@ -7,8 +7,6 @@
   if (video) {
     const unlock = function () { document.documentElement.classList.remove("hero-locked"); };
     document.documentElement.classList.add("hero-locked");
-    video.playbackRate = 2.4;
-    video.play().catch(function () { unlock(); });
     video.addEventListener("ended", unlock);
     video.addEventListener("error", unlock);
     setTimeout(unlock, 20000);
@@ -67,6 +65,7 @@
   if (video) {
     video.addEventListener("loadedmetadata", function () {
       video.playbackRate = 2.4;
+      video.play().catch(unlock);
       onScroll();
     });
     video.load();
