@@ -1,10 +1,10 @@
 /* ---------------- SCROLL UI ---------------- */
 (function () {
   const video = document.getElementById("heroVideo");
+  const unlock = function () { document.documentElement.classList.remove("hero-locked"); };
 
   // Hold the page at the hero until the opening film has played through.
   if (video) {
-    const unlock = function () { document.documentElement.classList.remove("hero-locked"); };
     document.documentElement.classList.add("hero-locked");
     video.addEventListener("ended", unlock);
     video.addEventListener("error", unlock);
