@@ -14,10 +14,23 @@
   const grid = document.querySelector(".gallery-grid");
   if (grid) {
     const shots = Array.from(grid.querySelectorAll(".shot"));
+    const srcOf = function (shot) {
+      const img = shot.querySelector("img");
+      return img ? decodeURIComponent(img.getAttribute("src")) : "";
+    };
+    const social = shots.filter(function (s) {
+      const n = srcOf(s);
+      return n.includes("6.10.58 PM") || n.includes("6.10.57 PM");
+    });
+    const product = shots.filter(function (s) { return srcOf(s).includes("6.09.41 PM"); });
+    const socialSet = new Set(social);
+    const productSet = new Set(product);
+    const brand = shots.filter(function (s) { return !socialSet.has(s) && !productSet.has(s); });
+
     const groups = [
-      { name: "Brand Identity", indices: [2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] },
-      { name: "Social Media Design — Riggs", indices: [5, 6, 7, 8, 9] },
-      { name: "Product Design — Rare Beauty", indices: [1] }
+      { name: "Brand Identity", items: brand },
+      { name: "Social Media Graphics", items: social },
+      { name: "Product Design", items: product }
     ];
     grid.innerHTML = "";
     groups.forEach(function (g) {
@@ -28,13 +41,10 @@
       title.textContent = g.name;
       const row = document.createElement("div");
       row.className = "gallery-row";
-      g.indices.forEach(function (n) {
-        const shot = shots[n - 1];
-        if (shot) {
-          const cap = shot.querySelector("figcaption");
-          if (cap) cap.remove();
-          row.appendChild(shot);
-        }
+      g.items.forEach(function (shot) {
+        const cap = shot.querySelector("figcaption");
+        if (cap) cap.remove();
+        row.appendChild(shot);
       });
       block.appendChild(title);
       block.appendChild(row);
@@ -118,19 +128,33 @@
     slide();
   }
 
-  // Strip light logo backgrounds so every mark reads on black.
+  // Cut the flat background out of every client logo so the mark sits on black.
   document.querySelectorAll(".logo-card img").forEach(function (img) {
-    const fix = function () {
+    const strip = function () {
       try {
         const c = document.createElement("canvas");
-        c.width = 2; c.height = 2;
+        const w = c.width = img.naturalWidth;
+        const h = c.height = img.naturalHeight;
         const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0, 2, 2);
-        const p = ctx.getImageData(0, 0, 1, 1).data;
-        if ((p[0] + p[1] + p[2]) / 3 > 200) img.classList.add("light-bg");
+        ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(0, 0, w, h);
+        const p = d.data;
+        const corner = [p[0], p[1], p[2]];
+        const bright = (corner[0] + corner[1] + corner[2]) / 3 > 200;
+        for (let i = 0; i < p.length; i += 4) {
+          const dist = Math.abs(p[i] - corner[0]) + Math.abs(p[i+1] - corner[1]) + Math.abs(p[i+2] - corner[2]);
+          if (dist < 70) {
+            p[i+3] = 0;
+          } else if (bright) {
+            p[i] = 255; p[i+1] = 255; p[i+2] = 255;
+          }
+        }
+        ctx.putImageData(d, 0, 0);
+        img.src = c.toDataURL("image/png");
+        img.classList.add("stripped");
       } catch (e) { /* leave as-is */ }
     };
-    img.complete ? fix() : img.addEventListener("load", fix);
+    img.complete && img.naturalWidth ? strip() : img.addEventListener("load", strip);
   });
 
   // Magnifying-glass lens over the work.
