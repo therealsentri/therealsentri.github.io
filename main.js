@@ -140,13 +140,16 @@
         const d = ctx.getImageData(0, 0, w, h);
         const p = d.data;
         const corner = [p[0], p[1], p[2]];
-        const bright = (corner[0] + corner[1] + corner[2]) / 3 > 200;
+        const bright = (corner[0] + corner[1] + corner[2]) / 3 > 190;
         for (let i = 0; i < p.length; i += 4) {
-          const dist = Math.abs(p[i] - corner[0]) + Math.abs(p[i+1] - corner[1]) + Math.abs(p[i+2] - corner[2]);
-          if (dist < 70) {
+          const lum = (p[i] + p[i+1] + p[i+2]) / 3;
+          const sat = Math.max(p[i], p[i+1], p[i+2]) - Math.min(p[i], p[i+1], p[i+2]);
+          // On light artwork keep dark/coloured ink; on dark artwork keep pale ink.
+          const keep = bright ? (lum < 205 || sat > 45) : (lum > 135 || sat > 55);
+          if (keep) {
+            p[i] = 255; p[i+1] = 255; p[i+2] = 255; p[i+3] = 255;
+          } else {
             p[i+3] = 0;
-          } else if (bright) {
-            p[i] = 255; p[i+1] = 255; p[i+2] = 255;
           }
         }
         ctx.putImageData(d, 0, 0);
