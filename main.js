@@ -131,6 +131,8 @@
   // Cut the flat background out of every client logo so the mark sits on black.
   document.querySelectorAll(".logo-card img").forEach(function (img) {
     const strip = function () {
+      if (img.dataset.stripped === "1") return;
+      img.dataset.stripped = "1";
       try {
         const c = document.createElement("canvas");
         const w = c.width = img.naturalWidth;
