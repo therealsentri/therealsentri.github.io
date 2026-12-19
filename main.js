@@ -128,68 +128,6 @@
     slide();
   }
 
-  // Cut the flat background out of every client logo so the mark sits on black.
-  document.querySelectorAll(".logo-card img").forEach(function (img) {
-    const strip = function () {
-      if (img.dataset.stripped === "1") return;
-      img.dataset.stripped = "1";
-      try {
-        const c = document.createElement("canvas");
-        const w = c.width = img.naturalWidth;
-        const h = c.height = img.naturalHeight;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0);
-        const d = ctx.getImageData(0, 0, w, h);
-        const p = d.data;
-        // Which artwork has dark ink on a light background.
-        const filename = decodeURIComponent(img.src.split("/").pop());
-        const darkOnLight = filename.includes("6.24.30 PM") ||
-          filename.endsWith("6.24.33 PM.jpeg") ||
-          filename.includes("6.24.33 PM (1)") ||
-          filename.endsWith("6.24.35 PM.jpeg");
-        for (let i = 0; i < p.length; i += 4) {
-          const lum = (p[i] + p[i+1] + p[i+2]) / 3;
-          const sat = Math.max(p[i], p[i+1], p[i+2]) - Math.min(p[i], p[i+1], p[i+2]);
-          const keep = darkOnLight ? (lum < 215 || sat > 22) : (lum > 145 || sat > 45);
-          if (keep) {
-            p[i] = 255; p[i+1] = 255; p[i+2] = 255; p[i+3] = 255;
-          } else {
-            p[i+3] = 0;
-          }
-        }
-        ctx.putImageData(d, 0, 0);
-
-        // Crop away the empty transparent margins so the mark fills the card.
-        let minX = w, minY = h, maxX = 0, maxY = 0;
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            if (p[(y * w + x) * 4 + 3] > 12) {
-              if (x < minX) minX = x;
-              if (y < minY) minY = y;
-              if (x > maxX) maxX = x;
-              if (y > maxY) maxY = y;
-            }
-          }
-        }
-        const pad = 8;
-        if (maxX > minX && maxY > minY) {
-          const cw = maxX - minX + pad * 2;
-          const ch = maxY - minY + pad * 2;
-          const cropped = document.createElement("canvas");
-          cropped.width = cw;
-          cropped.height = ch;
-          const cc = cropped.getContext("2d");
-          cc.drawImage(c, Math.max(0, minX - pad), Math.max(0, minY - pad), cw, ch, 0, 0, cw, ch);
-          img.src = cropped.toDataURL("image/png");
-        } else {
-          img.src = c.toDataURL("image/png");
-        }
-        img.classList.add("stripped");
-      } catch (e) { /* leave as-is */ }
-    };
-    img.complete && img.naturalWidth ? strip() : img.addEventListener("load", strip);
-  });
-
   // Magnifying-glass lens over the work.
   const lens = document.getElementById("lens");
   if (lens) {
