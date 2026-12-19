@@ -175,8 +175,7 @@ footer{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-
 .lens.on{opacity:1;transform:scale(1)}
 .logo-card{padding:16px;background:#0b0b0d;border:1px solid #262626;height:150px}
 .logo-card{display:grid;place-items:center}
-.logo-card::before{content:attr(data-brand);font-size:clamp(1.5rem,3.2vw,2.8rem);font-weight:900;letter-spacing:-.04em;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:0 10px}
-.logo-card::after{content:"";position:absolute;left:16px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--emerald)}
+.logo-card img{max-width:100%;max-height:110px;width:auto;object-fit:contain;display:block}
 
 @media(max-width:900px){
   .nav nav{display:none}
