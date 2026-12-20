@@ -20,7 +20,8 @@
     };
     const social = shots.filter(function (s) {
       const n = srcOf(s);
-      return n.includes("6.10.58 PM") || n.includes("6.10.57 PM");
+      // Riggs social media designs (6.10.54–6.10.58 PM series)
+      return n.includes("6.10.58 PM") || n.includes("6.10.57 PM") || n.includes("6.10.56 PM") || n.includes("6.10.55 PM") || n.includes("6.10.54 PM");
     });
     const product = shots.filter(function (s) { return srcOf(s).includes("6.09.41 PM"); });
     const socialSet = new Set(social);
