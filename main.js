@@ -128,6 +128,25 @@
     slide();
   }
 
+  // Load the contact film only when it is close to the viewport.
+  const contactVideo = document.querySelector(".contact-video[data-src]");
+  if (contactVideo && "IntersectionObserver" in window) {
+    const vio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          const s = document.createElement("source");
+          s.src = contactVideo.dataset.src;
+          s.type = "video/mp4";
+          contactVideo.appendChild(s);
+          contactVideo.load();
+          contactVideo.play().catch(function () {});
+          vio.disconnect();
+        }
+      });
+    }, { rootMargin: "400px" });
+    vio.observe(contactVideo);
+  }
+
   // Magnifying-glass lens over the work.
   const lens = document.getElementById("lens");
   if (lens) {
