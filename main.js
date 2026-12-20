@@ -21,7 +21,7 @@
     const social = shots.filter(function (s) {
       const n = srcOf(s);
       // Riggs social media designs
-      return n.includes("6.10.58 PM") || n.includes("6.10.57 PM");
+      return n.includes("6.10.58 PM") || n.includes("6.10.57 PM") || n.includes("6.10.56 PM.jpeg");
     });
     const product = shots.filter(function (s) { return srcOf(s).includes("6.09.41 PM"); });
     const socialSet = new Set(social);
